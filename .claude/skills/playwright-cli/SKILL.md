@@ -6,8 +6,11 @@ allowed-tools: Bash(playwright-cli:*) Bash(npx playwright:*) Bash(npx --no-insta
 metadata:
   upstream: https://github.com/microsoft/playwright-cli/tree/b21724888b8100b05ef8dee3a92f2bb03bf4dcde
   upstream_commit: b21724888b8100b05ef8dee3a92f2bb03bf4dcde
+  selected_upstream_commit: dc5f4d5616ab5a28ded12fd7101a4d49bd59a820
 ---
 # Browser Automation with playwright-cli
+
+На FirstVDS проверь версию и доступные флаги через `playwright-cli --version` и `playwright-cli --help attach`. Для проверки dev-сайта открой отдельную именованную сессию. Подключение к рабочему браузеру пользователя применяй только для задачи, которой нужен именно этот профиль.
 
 ## Quick start
 
@@ -406,7 +409,7 @@ playwright-cli kill-all
 
 Package installation and custom `npm` scripts may require separate approval.
 
-If global `playwright-cli` command is not available, try a local version via `npx playwright cli`:
+If global `playwright-cli` is unavailable, the local `npx playwright cli` fallback requires Playwright 1.59 or newer:
 
 ```bash
 npx --no-install playwright --version
