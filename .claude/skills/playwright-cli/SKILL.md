@@ -1,7 +1,6 @@
 ---
 name: playwright-cli
-description: Inspect or test a web interface with Playwright CLI, browser snapshots
-  and screenshots.
+description: Проверить локальное портфолио, мобильное меню, плеер и маршруты main, v2, en и agency в браузере.
 allowed-tools: Bash(playwright-cli:*) Bash(npx playwright:*) Bash(npx --no-install playwright:*)
 metadata:
   upstream: https://github.com/microsoft/playwright-cli/tree/b21724888b8100b05ef8dee3a92f2bb03bf4dcde
@@ -10,24 +9,31 @@ metadata:
 ---
 # Browser Automation with playwright-cli
 
-На FirstVDS проверь версию и доступные флаги через `playwright-cli --version` и `playwright-cli --help attach`. Для проверки dev-сайта открой отдельную именованную сессию. Подключение к рабочему браузеру пользователя применяй только для задачи, которой нужен именно этот профиль.
+## Project review
 
-## Quick start
+Start with [the four page variants and their manifests](../../../AGENTS.md). Serve this repository from its root on loopback with `python3 -m http.server 8790 --bind 127.0.0.1`. Inspect the requested route, poster, playback, keyboard close and focus return. A manifest check alone cannot verify playback. Keep screenshots outside the repository. Stop only the server you started.
+
+Use a fresh, named session for this task, with synthetic data. Run from a temporary directory to keep snapshots and traces outside the source tree. Check `playwright-cli --version` and `playwright-cli --help <command>` for this binary. Use the same `-s` on all commands, including examples below that omit it. Do not clear the user's profile, stop other sessions or upload evidence during inspection.
+
+## Local preview
+
+Run in a second shell with Playwright CLI and Chromium available. Set `SHOTS_DIR` to the absolute path of your review folder, or use the temporary directory below. Close your session even after a failed command. Check the actual PNG, then remove only your temporary browser files.
 
 ```bash
-# open new browser
-playwright-cli open
-# navigate to a page
-playwright-cli goto https://playwright.dev
-# interact with the page using refs from the snapshot
-playwright-cli click e15
-playwright-cli type "page.click"
-playwright-cli press Enter
-# take a screenshot (rarely used, as snapshot is more common)
-playwright-cli screenshot
-# close the browser
-playwright-cli close
+workdir=$(mktemp -d) || exit 1
+cd "$workdir" || exit 1
+review="portfolio-$$"
+shots="${SHOTS_DIR:-$workdir}"
+mkdir -p "$shots" || exit 1
+printf '%s\n' '{"browser":{"browserName":"chromium","launchOptions":{"headless":true}}}' > browser.json
+playwright-cli -s="$review" open http://127.0.0.1:8790/ --config="$workdir/browser.json"
+playwright-cli -s="$review" snapshot
+playwright-cli -s="$review" --raw eval "document.title"
+playwright-cli -s="$review" screenshot --filename="$shots/$(date +%F)_$review.png"
+playwright-cli -s="$review" close
 ```
+
+For machine-readable output, use `--raw` only for non-sensitive values. Check `--help route` before using newer flags such as `--abort` or `--body-file`. For controlled network failures in older clients use [Playwright page routes](references/request-mocking.md) in an isolated session.
 
 ## Commands
 
@@ -205,8 +211,6 @@ playwright-cli video-stop
 playwright-cli video-show-actions --duration=600 --position=top-right --highlight-style="outline: 2px solid #333"
 playwright-cli video-hide-actions
 
-# launch the dashboard for UI review / design feedback — user annotates the page, you receive the annotated screenshot, snapshot, and notes
-playwright-cli show --annotate
 
 # generate a Playwright locator for an element from its ref or selector
 playwright-cli generate-locator e5 --raw
@@ -308,8 +312,6 @@ playwright-cli open --config=my-config.json
 playwright-cli close
 # Detach from an attached browser (leaves the external browser running)
 playwright-cli -s=msedge detach
-# Delete user data for the default session
-playwright-cli delete-data
 ```
 
 ## URLs with `&` on Windows
@@ -396,30 +398,12 @@ playwright-cli -s=mysession open example.com --persistent
 playwright-cli -s=mysession open example.com --profile=/path/to/profile
 playwright-cli -s=mysession click e6
 playwright-cli -s=mysession close  # stop a named browser
-playwright-cli -s=mysession delete-data  # delete user data for persistent session
 
-playwright-cli list
-# Close all browsers
-playwright-cli close-all
-# Forcefully kill all browser processes
-playwright-cli kill-all
 ```
 
-## Installation
+## Installed tools
 
-Package installation and custom `npm` scripts may require separate approval.
-
-If global `playwright-cli` is unavailable, the local `npx playwright cli` fallback requires Playwright 1.59 or newer:
-
-```bash
-npx --no-install playwright --version
-```
-
-When local version is available, use `npx playwright cli` in all commands. Otherwise, install `playwright-cli` as a global command:
-
-```bash
-npm install -g @playwright/cli@latest
-```
+Use the project's local version when pinned. If the global CLI is missing, check `npx --no-install playwright --version` and `npx --no-install playwright cli --help` in the project. Use that fallback only when the installed package exposes it. Avoid changing global packages or replacing this skill during a review.
 
 ## Example: Form submission
 
@@ -465,25 +449,9 @@ playwright-cli tracing-stop
 playwright-cli close
 ```
 
-## Example: Interactive session
+## Feedback and evidence
 
-Ask the user for UI review or design feedback. The user draws boxes on the live page and types comments; you receive the annotated screenshot, the snapshot of the marked region, and the user's notes. Use this whenever the user asks for "UI review", "design feedback", or to "ask the user what they think / want / mean":
-
-```bash
-playwright-cli open https://example.com
-playwright-cli show --annotate
-```
-
-## Attaching screenshots and videos to pull requests
-
-`gh` 2.99+ uploads local images and videos with the repeatable `--attach` flag on `gh pr create`, `gh pr comment` and `gh issue comment`. Attach a screenshot or a short video when it saves the reviewer a checkout: a UI fix, a before/after pair, a new user-facing flow, or the failure state in a bug report.
-
-```bash
-playwright-cli screenshot --filename=settings-after.png
-gh pr comment 123 --body "Settings page after the fix." --attach ./settings-after.png
-```
-
-See [references/pr-attachments.md](references/pr-attachments.md) for alt text, inline references, size limits and attaching test artifacts from CI.
+Review the rendered page yourself. Use the annotation dashboard only for a requested collaborative review on a client that supports it. Keep evidence local. PR comments and uploads require authorization for that external action and a compatible GitHub CLI. Check the installed command's help and inspect each file for sensitive content first.
 
 ## Specific tasks
 
